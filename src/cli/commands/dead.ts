@@ -69,9 +69,9 @@ export const runKnip = async ({ root, fix = false, tolerate } : ToolRunOptions) 
 
     try {
         result = await run({
-            command: binPath({ root, name: 'knip' }),
-            args:    [ ...config.args, ...knipArgs({ fix }) ],
-            cwd:     root
+            script: binPath({ root, name: 'knip' }),
+            args:   [ ...config.args, ...knipArgs({ fix }) ],
+            cwd:    root
         });
     } finally {
         await config.cleanup();
@@ -84,15 +84,28 @@ export const runKnip = async ({ root, fix = false, tolerate } : ToolRunOptions) 
     return result.code === 0;
 };
 
+type UnusedExportsExcludesOptions = {
+    readonly entries : ReadonlyArray<PublicEntry>,
+};
+
+// What ts-unused-exports leaves out of its report, the way it takes it: regular
+// expressions separated by ';', each tested against a file's path. That path
+// has backslashes on Windows and an entry's path is written with forward
+// slashes, so each entry matches either.
+export const unusedExportsExcludes = ({ entries } : UnusedExportsExcludesOptions) : string => [
+    TS_UNUSED_EXPORTS_EXCLUDES,
+    ...entries.map(entry => entry.path.replaceAll('/', String.raw`[\\/]`))
+].join(';');
+
 // A library's public entry points are consumed by nobody in the repo, so
 // their exports are excluded from the unused-exports report.
 export const runTsUnusedExports = async ({ root, tolerate } : ToolRunOptions) : Promise<boolean> => {
     const entries = await publicEntries({ root });
-    const excludes = [ TS_UNUSED_EXPORTS_EXCLUDES, ...entries.map(entry => entry.path) ].join(';');
+    const excludes = unusedExportsExcludes({ entries });
 
     const result = await run({
-        command: binPath({ root, name: 'ts-unused-exports' }),
-        args:    [
+        script: binPath({ root, name: 'ts-unused-exports' }),
+        args:   [
             'tsconfig.json',
             '--excludeDeclarationFiles',
             '--findCompletelyUnusedFiles',
@@ -241,9 +254,9 @@ export const deadDepsCommand = async ({ root, args } : CliContext) : Promise<voi
 
     try {
         await runOrThrow({
-            name:    'knip (dependencies)',
-            command: binPath({ root, name: 'knip' }),
-            args:    [
+            name:   'knip (dependencies)',
+            script: binPath({ root, name: 'knip' }),
+            args:   [
                 ...config.args,
                 ...fix
                     ? [ '--fix' ]

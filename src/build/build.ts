@@ -111,10 +111,10 @@ const emitDeclarations = async ({ root, sourceDirs, outDir } : EmitDeclarationsO
 
     try {
         await runOrThrow({
-            name:    'tsc (declarations)',
-            command: nativeTscBin({ root }),
-            args:    [ '-p', tempConfig ],
-            cwd:     root
+            name:   'tsc (declarations)',
+            script: nativeTscBin({ root }),
+            args:   [ '-p', tempConfig ],
+            cwd:    root
         });
     } finally {
         await rm(tempConfig, { force: true });

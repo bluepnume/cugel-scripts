@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
@@ -62,8 +62,28 @@ export type BinPathOptions = {
     readonly name : string,
 };
 
-export const binPath = ({ root, name } : BinPathOptions) : string =>
-    findBin({ root, relativePath: path.join('.bin', name) });
+// The script behind the bin a package installs under its own name, for running
+// with Node. Read from the package's manifest rather than node_modules/.bin:
+// an entry there is a symlink to this script on Linux and macOS, but on Windows
+// it is a shell wrapper (beside .cmd and .ps1 ones), which Node cannot run.
+export const binPath = ({ root, name } : BinPathOptions) : string => {
+    const manifestPath = findBin({ root, relativePath: path.join(name, 'package.json') });
+
+    // eslint-disable-next-line n/no-sync -- startup path resolution
+    const { bin } = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
+        readonly bin ?: string | Readonly<Record<string, string>>,
+    };
+
+    const script = typeof bin === 'string'
+        ? bin
+        : bin?.[name];
+
+    if (script === undefined) {
+        throw new Error(`${ name } declares no "${ name }" bin in ${ manifestPath }`);
+    }
+
+    return path.join(path.dirname(manifestPath), script);
+};
 
 // Resolves a module's package directory from this package's own location.
 export const packageDir = (name : string) : string => {

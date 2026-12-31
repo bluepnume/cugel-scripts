@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -35,8 +35,60 @@ describe('nativeTscBin', () => {
 });
 
 describe('binPath', () => {
-    it('resolves a .bin entry by name', () => {
-        expect(binPath({ root: CUGEL_ROOT, name: 'knip' })).toMatch(/node_modules\/\.bin\/knip$/);
+    let root : string;
+
+    type InstallOptions = {
+        readonly name : string,
+        readonly manifest : Readonly<Record<string, unknown>>,
+    };
+
+    const install = async ({ name, manifest } : InstallOptions) : Promise<string> => {
+        const dir = path.join(root, 'node_modules', name);
+
+        await mkdir(dir, { recursive: true });
+        await writeFile(path.join(dir, 'package.json'), JSON.stringify(manifest));
+
+        return dir;
+    };
+
+    beforeEach(async () => {
+        root = await mkdtemp(path.join(os.tmpdir(), 'cugel-binpath-'));
+    });
+
+    afterEach(async () => {
+        await rm(root, { recursive: true, force: true });
+    });
+
+    it('resolves the script behind a bin the package declares by name', async () => {
+        const dir = await install({
+            name:     'some-tool',
+            manifest: { bin: { 'some-tool': './bin/cli.js', 'other': './bin/other.js' } }
+        });
+
+        expect(binPath({ root, name: 'some-tool' })).toBe(path.join(dir, 'bin', 'cli.js'));
+    });
+
+    it('resolves the script when the package declares its one bin as a string', async () => {
+        const dir = await install({ name: 'some-tool', manifest: { bin: 'dist/main.js' } });
+
+        expect(binPath({ root, name: 'some-tool' })).toBe(path.join(dir, 'dist', 'main.js'));
+    });
+
+    it('resolves the script itself, not the wrapper npm puts in node_modules/.bin', () => {
+        expect(binPath({ root: CUGEL_ROOT, name: 'eslint' }))
+            .toBe(path.join(CUGEL_ROOT, 'node_modules', 'eslint', 'bin', 'eslint.js'));
+    });
+
+    it('throws when the package declares no bin of its own name', async () => {
+        await install({ name: 'some-tool', manifest: { bin: { other: './bin/other.js' } } });
+        await install({ name: 'no-bins', manifest: {} });
+
+        expect(() => binPath({ root, name: 'some-tool' })).toThrow(/declares no "some-tool" bin/);
+        expect(() => binPath({ root, name: 'no-bins' })).toThrow(/declares no "no-bins" bin/);
+    });
+
+    it('throws when the package is not installed', () => {
+        expect(() => binPath({ root, name: 'no-such-tool-xyz' })).toThrow(/Could not find/);
     });
 });
 

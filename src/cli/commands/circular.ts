@@ -14,9 +14,9 @@ export const circularCommand = async ({ root } : CliContext) : Promise<void> => 
     const dirs = CANDIDATE_DIRS.filter(dir => existsSync(path.join(root, dir)));
 
     await runOrThrow({
-        name:    'dpdm --circular',
-        command: binPath({ root, name: 'dpdm' }),
-        args:    [ '--circular', '--no-tree', '--no-warning', '--transform', '--exit-code', 'circular:1', ...dirs.map(dir => `${ dir }/**/*.ts`) ],
-        cwd:     root
+        name:   'dpdm --circular',
+        script: binPath({ root, name: 'dpdm' }),
+        args:   [ '--circular', '--no-tree', '--no-warning', '--transform', '--exit-code', 'circular:1', ...dirs.map(dir => `${ dir }/**/*.ts`) ],
+        cwd:    root
     });
 };

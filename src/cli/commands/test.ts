@@ -23,9 +23,9 @@ export const vitestArgs = ({ args } : VitestArgsOptions) : Array<string> => [
 // consumer's vitest config).
 export const testCommand = async ({ root, args } : CliContext) : Promise<void> => {
     await runOrThrow({
-        name:    'vitest',
-        command: binPath({ root, name: 'vitest' }),
-        args:    vitestArgs({ args }),
-        cwd:     root
+        name:   'vitest',
+        script: binPath({ root, name: 'vitest' }),
+        args:   vitestArgs({ args }),
+        cwd:    root
     });
 };

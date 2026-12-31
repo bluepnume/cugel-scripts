@@ -1,3 +1,7 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+
 import { CommandFailedError, run, runOrThrow } from '../../src';
 
 describe('run', () => {
@@ -33,6 +37,24 @@ describe('run', () => {
 
     it('rejects when the command cannot be spawned', async () => {
         await expect(run({ command: `/definitely/not/a/real/binary`, cwd: process.cwd(), output: `capture` })).rejects.toThrow();
+    });
+
+    it('starts a script with the Node binary running this process', async () => {
+        const dir = await mkdtemp(path.join(os.tmpdir(), 'cugel-run-'));
+
+        // No extension, no shebang, not executable: only Node itself can start it.
+        const script = path.join(dir, 'script');
+
+        try {
+            await writeFile(script, `process.stdout.write(JSON.stringify({ node: process.execPath, args: process.argv.slice(2) }))`);
+
+            const result = await run({ script, args: [ 'one', 'two' ], cwd: dir, output: 'capture' });
+
+            expect(result.code).toBe(0);
+            expect(JSON.parse(result.stdout)).toEqual({ node: process.execPath, args: [ 'one', 'two' ] });
+        } finally {
+            await rm(dir, { recursive: true, force: true });
+        }
     });
 
     it('inherits stdio by default without capturing', async () => {

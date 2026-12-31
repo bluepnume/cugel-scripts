@@ -20,9 +20,9 @@ export const lintCommand = async ({ root, args, log } : CliContext) : Promise<vo
     }
 
     await runOrThrow({
-        name:    'eslint',
-        command: binPath({ root, name: 'eslint' }),
-        args:    [
+        name:   'eslint',
+        script: binPath({ root, name: 'eslint' }),
+        args:   [
             ...fix
                 ? [ '--fix' ]
                 : [],
