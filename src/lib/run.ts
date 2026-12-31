@@ -6,8 +6,22 @@ export type RunResult = {
     readonly stderr : string,
 };
 
-export type RunOptions = {
-    readonly command : string,
+// What to start: a program, or a Node script.
+type RunTarget =
+    | {
+        // A name looked up on the PATH, or the path to an executable.
+        readonly command : string,
+        readonly script ?: undefined,
+    }
+    | {
+        // A script to start with the Node binary running this process. Scripts
+        // are never executed directly: Windows has no shebangs, so spawn()
+        // cannot start one there.
+        readonly script : string,
+        readonly command ?: undefined,
+    };
+
+export type RunOptions = RunTarget & {
     readonly args ?: ReadonlyArray<string>,
     readonly cwd : string,
     readonly env ?: Readonly<Record<string, string | undefined>>,
@@ -16,9 +30,13 @@ export type RunOptions = {
     readonly output ?: 'inherit' | 'capture',
 };
 
-export const run = ({ command, args = [], cwd, env, output = 'inherit' } : RunOptions) : Promise<RunResult> =>
+export const run = ({ command, script, args = [], cwd, env, output = 'inherit' } : RunOptions) : Promise<RunResult> =>
     new Promise((resolve, reject) => {
-        const child = spawn(command, [ ...args ], {
+        const [ file, fileArgs ] = script === undefined
+            ? [ command, args ]
+            : [ process.execPath, [ script, ...args ] ];
+
+        const child = spawn(file, [ ...fileArgs ], {
             cwd,
             env:   { ...process.env, ...env },
             stdio: output === 'inherit'

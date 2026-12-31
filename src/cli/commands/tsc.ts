@@ -6,9 +6,9 @@ import { nativeTscBin, runOrThrow } from '../../lib';
 // an incremental or per-file check can't see a change's effect on its callers.
 export const tscCommand = async ({ root } : CliContext) : Promise<void> => {
     await runOrThrow({
-        name:    'tsc',
-        command: nativeTscBin({ root }),
-        args:    [ '--noEmit', '-p', 'tsconfig.json' ],
-        cwd:     root
+        name:   'tsc',
+        script: nativeTscBin({ root }),
+        args:   [ '--noEmit', '-p', 'tsconfig.json' ],
+        cwd:    root
     });
 };

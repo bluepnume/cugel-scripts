@@ -49,10 +49,10 @@ export const importsCommand = async ({ root, args, log } : CliContext) : Promise
         for (const target of targets) {
             // eslint-disable-next-line no-await-in-loop -- sequential by design: each writes files
             await runOrThrow({
-                name:    'format-imports',
-                command: binPath({ root, name: 'format-imports' }),
-                args:    [ ...importSorterConfigArgs({ root }), target ],
-                cwd:     root
+                name:   'format-imports',
+                script: binPath({ root, name: 'format-imports' }),
+                args:   [ ...importSorterConfigArgs({ root }), target ],
+                cwd:    root
             });
         }
 
@@ -60,10 +60,10 @@ export const importsCommand = async ({ root, args, log } : CliContext) : Promise
     }
 
     await runOrThrow({
-        name:    'format-imports --check',
-        command: binPath({ root, name: 'format-imports' }),
-        args:    [ '--check', ...importSorterConfigArgs({ root }), ...targets ],
-        cwd:     root
+        name:   'format-imports --check',
+        script: binPath({ root, name: 'format-imports' }),
+        args:   [ '--check', ...importSorterConfigArgs({ root }), ...targets ],
+        cwd:    root
     });
 };
 

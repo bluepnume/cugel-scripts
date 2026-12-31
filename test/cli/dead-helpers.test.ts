@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import os from 'node:os';
 import path from 'node:path';
 
-import { publicEntries, removeEmptySources, runKnip, runTsUnusedExports } from '../../src';
+import { publicEntries, removeEmptySources, runKnip, runTsUnusedExports, unusedExportsExcludes } from '../../src';
 import { collectLogs, copyFixture } from '../helpers';
 
 describe('publicEntries', () => {
@@ -85,6 +85,24 @@ describe('removeEmptySources', () => {
 
         expect(lines).toEqual([]);
         await rm(empty, { recursive: true, force: true });
+    });
+});
+
+describe('unusedExportsExcludes', () => {
+    const entries = [ { path: 'src/build/index.ts', valueExports: true } ];
+    const patterns = unusedExportsExcludes({ entries }).split(';');
+
+    // As ts-unused-exports does: each pattern is a regular expression, tested against the file's path.
+    const excluded = (file : string) : boolean => patterns.some(pattern => new RegExp(pattern).test(file));
+
+    it('leaves out a public entry whichever way its path is separated', () => {
+        expect(excluded('/repo/src/build/index.ts')).toBe(true);
+        expect(excluded(String.raw`C:\repo\src\build\index.ts`)).toBe(true);
+    });
+
+    it('keeps other sources in the report', () => {
+        expect(excluded('/repo/src/build/build.ts')).toBe(false);
+        expect(excluded(String.raw`C:\repo\src\build\build.ts`)).toBe(false);
     });
 });
 

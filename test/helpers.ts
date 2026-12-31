@@ -24,7 +24,9 @@ export const copyFixture = async ({ name } : CopyFixtureOptions) : Promise<Fixtu
 
     // A real consumer has cugel-scripts' dependencies in its node_modules;
     // the copy borrows this repo's install for the same effect.
-    await symlink(path.join(CUGEL_ROOT, 'node_modules'), path.join(root, 'node_modules'), 'dir');
+    // A junction on Windows, where a directory symlink needs administrator
+    // rights or Developer Mode; the type is ignored on other systems.
+    await symlink(path.join(CUGEL_ROOT, 'node_modules'), path.join(root, 'node_modules'), 'junction');
 
     for (const template of [ 'tsconfig.template.json', 'eslint.config.template.ts', 'vitest.config.template.ts' ]) {
         const source = path.join(root, template);
